@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reconstitution Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical and exact; a pharmacy dosing card.
+   IDEA: the clinic's own reconstitution worksheet, steps on the left, answer on the right.
+   PICTURE: a U-100 insulin syringe drawn to scale, filled in plum to the dose.
+   COLOUR and TYPE: Dynamic Life plum #8e1e5a, charcoal #221f1f, gray #6e6f72 on white; Lato.
+   LAYOUT: logo band; two columns (steps | result panel), stacking under 820px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#171416);--panel:light-dark(#f8f0f4,#241c21);--ink:light-dark(#221f1f,#f3eef1);--mute:light-dark(#6e6f72,#a9a4a8);--plum:light-dark(#8e1e5a,#e07fb0);--line:light-dark(#e3d2dc,#3b2f36);--card:light-dark(#ffffff,#1e191c);--field:light-dark(#faf6f8,#211b1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Lato,Carlito,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{background:#fff;border-bottom:3px solid #8e1e5a}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px;flex-wrap:wrap}
+.top img{height:46px;width:auto;max-width:70vw}
+.top span{color:#6e6f72;font-size:14px}
+.hero{padding-block:28px 6px}
+.hero h1{font-size:clamp(28px,4.4vw,40px);font-weight:900}
+.hero p{color:var(--mute);margin:6px 0 0}
+</style>
+<header class="top"><div class="wrap"><img src="data:image/png;base64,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" alt="Dynamic Life Peptides"><span>Reconstitution calculator</span></div></header>
+<section class="hero wrap"><h1>Reconstitution calculator</h1><p>Enter the vial strength, choose 3 mL or 5 mL of bacteriostatic water, and enter the prescribed dose.</p></section>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding-block:22px 12px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.step{margin-bottom:26px}
+.sh{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+.sh h2{font-size:18px;font-weight:900;display:flex;align-items:center;gap:10px}
+.tag{background:#8e1e5a;color:#fff;font-size:12px;font-weight:900;border-radius:6px;padding:3px 9px}
+.help{color:var(--mute);font-size:14px;margin:8px 0 0}
+.fld{position:relative}
+.fld input,.fld select{width:100%;font-size:20px;padding:14px 64px 14px 16px;border:2px solid var(--line);border-radius:12px;background:var(--field);min-height:56px}
+.fld input:focus,.fld select:focus{border-color:var(--plum);outline:none}
+.fld .u{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--mute);font-weight:700;pointer-events:none}
+.fld select{font-size:16px;padding-right:16px;appearance:auto}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{min-height:56px;border:2px solid var(--line);background:var(--card);border-radius:12px;font-weight:900;font-size:18px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#8e1e5a;border-color:#8e1e5a;color:#fff}
+.uni{display:inline-flex;border:2px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+.uni button{border:0;background:none;border-radius:7px;min-height:38px;min-width:56px;font-weight:700;cursor:pointer;color:var(--mute)}
+.uni button[aria-pressed=true]{background:var(--panel);color:var(--plum)}
+.or{color:var(--mute);font-size:13px;margin:0 0 8px}
+</style>
+<main class="grid wrap">
+<section aria-label="Inputs">
+  <div class="step">
+    <div class="sh"><h2><span class="tag">STEP 1</span>Total mg per vial</h2></div>
+    <div class="fld"><input id="mg" type="number" inputmode="decimal" min="0" step="any" value="10" aria-label="Total mg per vial"><span class="u">mg</span></div>
+    <p class="help">Enter the total milligrams listed on the vial label.</p>
+  </div>
+  <div class="step">
+    <div class="sh"><h2><span class="tag">STEP 2</span>Bacteriostatic water</h2></div>
+    <div class="seg" id="vol"><button data-v="3" aria-pressed="false">3 mL</button><button data-v="5" aria-pressed="true">5 mL</button></div>
+    <p class="help">Mix only with bacteriostatic water.</p>
+  </div>
+  <div class="step">
+    <div class="sh"><h2><span class="tag">STEP 3</span>Prescribed dose</h2>
+      <div class="uni" id="unit"><button data-u="mcg" aria-pressed="false">mcg</button><button data-u="mg" aria-pressed="true">mg</button></div></div>
+    <div class="fld"><input id="dose" type="number" inputmode="decimal" min="0" step="any" value="0.5" aria-label="Prescribed dose"><span class="u" id="du">mg</span></div>
+    <p class="help">Enter the dose prescribed by the patient's healthcare professional.</p>
+  </div>
+</section>
+
+<style>
+.res{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--card);position:sticky;top:16px}
+.rh{background:#8e1e5a;color:#fff;padding:20px 24px}
+.rh .l{font-size:13px;font-weight:700;opacity:.9}
+.rh .v{font-size:clamp(40px,6vw,56px);font-weight:900;line-height:1.05;margin-top:4px}
+.rh .v small{font-size:20px;font-weight:700;margin-left:6px}
+.rh .s{font-size:14px;opacity:.9}
+.rb{padding:20px 24px}
+.rb .l{font-size:13px;color:var(--mute);font-weight:700}
+.big{font-size:clamp(48px,8vw,72px);font-weight:900;color:var(--plum);line-height:1;margin-top:6px}
+.big small{font-size:22px;font-weight:700;margin-left:6px}
+.ml{font-size:18px;font-weight:700;margin-top:6px}
+.syr{margin-top:18px}
+.syr svg{width:100%;height:auto;display:block}
+.syr .cap{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);font-weight:700;margin-bottom:4px}
+.syr .cap b{color:var(--plum)}
+.msg{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--plum);font-size:15px}
+.msg:empty{display:none}
+.sum{border-top:1px solid var(--line);padding:14px 24px;font-size:14px;color:var(--mute);display:grid;grid-template-columns:auto 1fr;gap:4px 14px}
+.sum b{color:var(--ink)}
+</style>
+<section class="res" aria-live="polite" aria-label="Result">
+  <div class="rh"><div class="l">Concentration once mixed</div><div class="v"><span id="conc">2.00</span><small>mg/mL</small></div><div class="s" id="concmcg">2,000 mcg/mL</div></div>
+  <div class="rb">
+    <div class="l">Draw up on a U-100 insulin syringe</div>
+    <div class="big"><span id="units">25.0</span><small>units</small></div>
+    <div class="ml" id="mlv">= 0.250 mL (cc)</div>
+    <div class="syr"><div class="cap"><span>1 mL insulin syringe (U-100), to scale</span><b id="tick">25 unit mark</b></div><svg id="svg" viewBox="0 0 600 96" role="img" aria-label="Syringe fill"></svg></div>
+    <p class="msg" id="msg"></p>
+  </div>
+  <div class="sum"><span>Doses per vial</span><b id="dpv">20</b><span>Vial</span><b id="vsum">10 mg in 5 mL</b></div>
+</section>
+</main>
+
+<style>
+.foot{padding-block:8px 36px}
+.warn{background:var(--panel);border:1px solid var(--plum);border-radius:12px;padding:14px 18px;text-align:center;font-weight:700;margin:0}
+.warn span{color:var(--plum)}
+.fine{color:var(--mute);font-size:13px;text-align:center;margin-top:14px}
+</style>
+<section class="foot wrap">
+  <p class="warn"><span>IMPORTANT:</span> All peptide use MUST be monitored by a licensed healthcare professional.</p>
+  <p class="fine">Calculations are for reference only. Verify every dose against the prescription. For use under the supervision of a licensed healthcare professional.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+let vol=5,unit='mg';
+const fmt=(x,d)=>x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function syringe(u){
+  const X0=40,W=470,x=v=>X0+Math.min(v,100)/100*W,f=Math.max(0,Math.min(u,100));
+  let t='';
+  for(let i=0;i<=100;i+=2){const big=i%10===0;t+=`<line x1="${x(i)}" y1="26" x2="${x(i)}" y2="${big?48:38}" stroke="currentColor" stroke-width="${big?1.4:.7}"/>`;if(big)t+=`<text x="${x(i)}" y="70" text-anchor="middle" font-size="12" fill="currentColor">${i}</text>`}
+  $('svg').innerHTML=`<g style="color:var(--mute)">
+   <rect x="${X0}" y="22" width="${W}" height="32" rx="4" fill="var(--panel)" stroke="currentColor" stroke-width="1.2"/>
+   <rect x="${X0}" y="23" width="${x(f)-X0}" height="30" fill="#8e1e5a" opacity=".9"/>
+   ${t}
+   <rect x="${x(f)}" y="20" width="7" height="36" rx="2" fill="var(--ink)"/>
+   <rect x="${x(f)+7}" y="35" width="${Math.max(0,575-x(f)-7)}" height="6" fill="currentColor"/>
+   <rect x="575" y="16" width="9" height="44" rx="2" fill="currentColor"/>
+   <rect x="16" y="34" width="24" height="8" fill="currentColor"/><line x1="2" y1="38" x2="16" y2="38" stroke="currentColor" stroke-width="1.5"/>
+   <text x="300" y="90" text-anchor="middle" font-size="11" fill="currentColor">units</text></g>`;
+}
+
+function calc(){
+  const mg=parseFloat($('mg').value),d=parseFloat($('dose').value);
+  const doseMg=unit==='mcg'?d/1000:d;
+  const ok=mg>0&&d>0;
+  const conc=ok?mg/vol:mg>0?mg/vol:0;
+  $('conc').textContent=mg>0?fmt(conc,2):'–';
+  $('concmcg').textContent=mg>0?fmt(conc*1000,0)+' mcg/mL':'Enter the mg per vial';
+  $('vsum').textContent=(mg>0?fmt(mg,mg%1?2:0):'–')+' mg in '+vol+' mL';
+  let msg='';
+  if(!ok){$('units').textContent='–';$('mlv').textContent='Enter the vial mg and the dose';$('tick').textContent='';$('dpv').textContent='–';syringe(0);$('msg').textContent='';return}
+  const mL=doseMg/conc,u=mL*100;
+  $('units').textContent=fmt(u,1);
+  $('mlv').textContent='= '+fmt(mL,3)+' mL (cc)';
+  $('tick').textContent=u<=100?fmt(Math.round(u*2)/2,u%1?1:0)+' unit mark':'over 100 units';
+  $('dpv').textContent=fmt(Math.floor(mg/doseMg+1e-9),0);
+  if(doseMg>mg)msg='This dose is more than the whole vial contains. Check the dose and the unit (mcg or mg).';
+  else if(u>100)msg='This dose is more than one 1 mL syringe holds ('+fmt(u,1)+' units). Check the dose with the prescribing professional before drawing it up.';
+  else if(u<2)msg='This volume is under 2 units, which is very hard to measure accurately on a U-100 syringe. Check the dose and unit.';
+  $('msg').textContent=msg;
+  syringe(u);
+}
+
+$('vol').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;vol=+b.dataset.v;for(const x of $('vol').children)x.setAttribute('aria-pressed',x===b);calc()});
+$('unit').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.u===unit)return;
+  const d=parseFloat($('dose').value);if(d>0)$('dose').value=+(b.dataset.u==='mcg'?d*1000:d/1000).toPrecision(6);
+  unit=b.dataset.u;$('du').textContent=unit;for(const x of $('unit').children)x.setAttribute('aria-pressed',x===b);calc()});
+$('mg').addEventListener('input',calc);
+$('dose').addEventListener('input',calc);
+calc();
+}
+</script>
+</body></html>
